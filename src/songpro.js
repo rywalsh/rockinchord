@@ -12,7 +12,7 @@ export const SAMPLE = `{title: Rockin’ Chord (.com)}
 [E]Saturday night and the coffee’s cold
 [A2]Formatting charts that are ten years old
 [C#m7]Every free site breaks the line
-[B]Puts the G-sharp right on the wrong damn time
+[B]Puts the G-sharp right on the wrong old line
 [E]Copy and paste into Word again
 [A2]Fighting the margins till half past ten
 [C#m7]Just wanna lead the band tomorrow at nine
@@ -50,9 +50,9 @@ export const SAMPLE = `{title: Rockin’ Chord (.com)}
 
 {start_of_section: Pre-Chorus}
 [F#m7]No bloated tiers, no "Enterprise Plan"
-[A2]Just instant charts for the whole damn band
+[A2]Just instant charts for my whole band
 [C#m7]Zero dollars down, yeah, I set it free
-[B]Built by a leader for the whole community!
+[B]Built by a guitar nerd for world to say "whee!"!
 {end_of_section}
 
 {start_of_chorus}
@@ -83,13 +83,13 @@ export const SAMPLE = `{title: Rockin’ Chord (.com)}
 
 {start_of_section: Guitar Breakdown / Final Chorus}
 [E](Acappella + Bass) It’s Rockin’ Chord dot com, baby, let it ring!
-[B](Full band crashes in) Every worship leader’s gonna wanna sing!
+[B](Full band crashes in) Every song leader’s gonna wanna sing!
 [C#m7]Free forevermore, yeah, it’s built to shred
 [A2]Putting all the overpriced apps to bed
 [E]No more bloatware, no more fees
 [B]Transpose the bridge in a couple of keys
 [C#m7]Better than the rest, yeah, we won the war
-[A2]Log onto Rockin’ Chord dot com and roar!
+[A2]Log your issues in GitHub and let's explore!
 {end_of_section}
 
 {start_of_section: Outro}
