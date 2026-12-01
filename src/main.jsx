@@ -7,12 +7,13 @@ import ColorSettings, { useColorSchemes } from './ColorSettings';
 import TransposeControls from './TransposeControls';
 import LegalPage, { SiteFooter } from './LegalPage';
 import { sectionColors, sectionKey, sectionStyle } from './colorSchemes';
-import { parseSong, SAMPLE, splitLyricNotes } from './songpro';
+import { convertSource, parseSong, SAMPLE, splitLyricNotes } from './songpro';
 import { transposeSong } from './transpose';
 import './styles.css';
 import './brand.css';
 
 const STORAGE_KEY = 'chartwell-draft-v1';
+const FORMAT_KEY = 'chartwell-source-format-v1';
 
 function readDraft() {
   try {
@@ -22,11 +23,19 @@ function readDraft() {
   }
 }
 
-function downloadSource(source, title) {
+function readFormat() {
+  try {
+    return localStorage.getItem(FORMAT_KEY) === 'songpro' ? 'songpro' : 'chordpro';
+  } catch {
+    return 'chordpro';
+  }
+}
+
+function downloadSource(source, title, format) {
   const url = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${(title || 'untitled-song').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'untitled-song'}.songpro`;
+  link.download = `${(title || 'untitled-song').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'untitled-song'}.${format}`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -65,6 +74,7 @@ function Sheet({ song, template, colors }) {
                 if (line.type === 'comment') return <div className="performance-note" key={lineIndex}>{line.text}</div>;
                 if (line.type === 'space') return <div className="line-space" key={lineIndex} />;
                 if (line.type === 'tab' || line.type === 'grid') return <div className="notation-line" key={lineIndex}>{line.text || '\u00a0'}</div>;
+                if (line.type === 'chord-grid') return <div className="chord-grid-line" key={lineIndex}>{line.parts.map((part, partIndex) => <React.Fragment key={partIndex}>{part.chord && <span className="chord">{part.chord}</span>}{part.text}</React.Fragment>)}</div>;
                 const chordOnly = line.parts.some((part) => part.chord) && line.parts.every((part) => !part.text.trim());
                 return <div className={`lyric-line${chordOnly ? ' chord-only-line' : ''}`} key={lineIndex}>{splitLyricNotes(line.parts).map((part, partIndex) => (
                   <span className="chord-pair" key={partIndex}><span className="chord">{part.chord || '\u00a0'}</span><span className="lyric">{part.fragments.length ? part.fragments.map((fragment, fragmentIndex) => <span className={fragment.note ? 'lyric-note' : undefined} key={fragmentIndex}>{fragment.text}</span>) : '\u00a0'}</span></span>
@@ -82,6 +92,8 @@ function Sheet({ song, template, colors }) {
 
 function App() {
   const [source, setSource] = useState(readDraft);
+  const [format, setFormat] = useState(readFormat);
+  const [conversionError, setConversionError] = useState('');
   const [template, setTemplate] = useState('cards');
   const [mobileView, setMobileView] = useState('editor');
   const [status, setStatus] = useState('Saved on this device');
@@ -90,7 +102,7 @@ function App() {
   const [transposition, setTransposition] = useState({ steps: 0, target: null });
   const inputRef = useRef(null);
   const lineNumbersRef = useRef(null);
-  const song = parseSong(source);
+  const song = parseSong(source, format);
   const transposed = transposeSong(song, transposition);
   const colors = useColorSchemes(song.sections);
   const lineCount = source.split('\n').length;
@@ -98,17 +110,21 @@ function App() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, source);
+      localStorage.setItem(FORMAT_KEY, format);
       setStatus('Saved on this device');
     } catch {
       setStatus('Could not save on this device');
     }
-  }, [source]);
+  }, [source, format]);
 
   async function importFile(event) {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
       setSource(await file.text());
+      setConversionError('');
+      if (/\.songpro$/i.test(file.name)) setFormat('songpro');
+      else if (/\.(?:chordpro|chopro|cho|pro)$/i.test(file.name)) setFormat('chordpro');
       setTransposition({ steps: 0, target: null });
     } catch {
       setStatus('Could not read the selected file');
@@ -116,9 +132,23 @@ function App() {
     event.target.value = '';
   }
 
+  function changeFormat(next) {
+    if (next === format) return;
+    const result = convertSource(source, format, next);
+    if (result.error) {
+      setConversionError(result.error);
+      return;
+    }
+    setSource(result.source);
+    setFormat(next);
+    setConversionError('');
+  }
+
   function newSong() {
     if (window.confirm('Start a new chart? Export your current source first if you want to keep it.')) {
-      setSource('{title: Untitled song}\n{artist: }\n{key: }\n{tempo: }\n{time: }\n\n{start_of_verse: Verse 1}\n[Am]Write your lyrics here\n{end_of_verse}');
+      setSource('@title=Untitled song\n@artist=\n@key=\n@tempo=\n@time=\n\n# Verse 1\n[Am]Write your lyrics here');
+      setFormat('songpro');
+      setConversionError('');
       setTransposition({ steps: 0, target: null });
       setMobileView('editor');
     }
@@ -127,6 +157,8 @@ function App() {
   function loadExample() {
     if (window.confirm('Load the example song? Export your current source first if you want to keep it.')) {
       setSource(SAMPLE);
+      setFormat('chordpro');
+      setConversionError('');
       setTransposition({ steps: 0, target: null });
       setMobileView('editor');
     }
@@ -149,22 +181,27 @@ function App() {
 
         <main className="workspace-content">
           <div className="page-heading"><div><div className="overline"><span /> YOUR CREATIVE WORKSPACE</div><h2>Chord sheet editor<span>.</span></h2><p>From first chord to final page, all in one place.</p></div><div className="header-actions"><button className="button button-outline example-button" aria-label="Load example" onClick={loadExample}><FileMusic size={16} /> Load example</button><button className="button button-outline new-button" aria-label="New chart" onClick={newSong}><FilePlus2 size={16} /> New chart</button></div></div>
-          {helpOpen && <div className="help-panel"><div><strong>SongPro, at a glance</strong><p>Use <code>{'{title: Song name}'}</code> for details, <code>{'{start_of_verse}'}</code> and <code>{'{end_of_verse}'}</code> for sections, and put chords before lyrics: <code>[G]Amazing [D]grace</code>. Try chorus, bridge, and <code>{'{comment: Softly}'}</code> too.</p></div><button onClick={() => setHelpOpen(false)} aria-label="Close guide">×</button></div>}
+          {helpOpen && <div className="help-panel"><div><strong>Song source, at a glance</strong><p>Choose SongPro or ChordPro above the editor. SongPro uses <code>@title=Song name</code> and <code># Verse 1</code>; ChordPro uses <code>{'{title: Song name}'}</code> and <code>{'{start_of_verse}'}</code>. Both use chords before lyrics: <code>[G]Amazing [D]grace</code>. Switching formats converts the source text.</p></div><button onClick={() => setHelpOpen(false)} aria-label="Close guide">×</button></div>}
           <div className="mobile-tabs"><button className={mobileView === 'editor' ? 'selected' : ''} onClick={() => setMobileView('editor')}><Code2 size={16}/> Source</button><button className={mobileView === 'preview' ? 'selected' : ''} onClick={() => setMobileView('preview')}><FileText size={16}/> Preview</button></div>
           <div className="editor-grid">
             <section className={`editor-panel ${mobileView !== 'editor' ? 'mobile-hidden' : ''}`}>
-              <div className="panel-heading"><div className="panel-title"><span className="panel-icon source-icon"><Code2 size={17}/></span><div><h3>Song source</h3><p>Your lyrics & chords, in SongPro</p></div></div><span className="format-tag">.SONGPRO</span></div>
+              <div className="panel-heading"><div className="panel-title"><span className="panel-icon source-icon"><Code2 size={17}/></span><div><h3>Song source</h3><p>Your lyrics & chords</p></div></div></div>
               <div className="desktop-color-settings"><ColorSettings colors={colors} open={colorsOpen} onToggle={() => setColorsOpen(!colorsOpen)} /></div>
-              <div className="editor-toolbar"><div><span className="editor-dot"/> <strong>{song.title || 'Untitled song'}</strong><span className="editor-extension">.songpro</span></div><span>Plain text</span></div>
-              <div className="editor-body"><div ref={lineNumbersRef} className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, i) => <div key={i}>{i + 1}</div>)}</div><textarea aria-label="SongPro source" value={source} onChange={(event) => setSource(event.target.value)} onScroll={(event) => { if (lineNumbersRef.current) lineNumbersRef.current.scrollTop = event.currentTarget.scrollTop; }} spellCheck="false" wrap="off" /></div>
-              <div className="editor-footer"><div><span className="green-dot"/> {lineCount} lines <span className="footer-divider">·</span> SongPro format</div><button onClick={() => setHelpOpen(!helpOpen)}><CircleHelp size={14}/> Syntax guide</button></div>
-              <div className="panel-actions"><input ref={inputRef} type="file" accept=".songpro,.pro,.cho,.chopro,.chordpro,.txt,text/plain" hidden onChange={importFile}/><button className="button button-outline" onClick={() => inputRef.current?.click()}><ArrowUpFromLine size={15}/> Import file</button><button className="button button-outline" onClick={() => downloadSource(source, song.title)}><ArrowDownToLine size={15}/> Export source</button></div>
+              <div className="format-switch" role="group" aria-label="Source format">
+                <button type="button" className={format === 'songpro' ? 'selected' : ''} aria-pressed={format === 'songpro'} onClick={() => changeFormat('songpro')}>SongPro</button>
+                <button type="button" className={format === 'chordpro' ? 'selected' : ''} aria-pressed={format === 'chordpro'} onClick={() => changeFormat('chordpro')}>ChordPro</button>
+              </div>
+              {conversionError && <div className="source-warning" role="alert">{conversionError} Your source and format have not changed.</div>}
+              <div className="editor-toolbar"><div><span className="editor-dot"/> <strong>{song.title || 'Untitled song'}</strong><span className="editor-extension">.{format}</span></div><span>Plain text</span></div>
+              <div className="editor-body"><div ref={lineNumbersRef} className="line-numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, i) => <div key={i}>{i + 1}</div>)}</div><textarea aria-label="Song source" value={source} onChange={(event) => { setSource(event.target.value); setConversionError(''); }} onScroll={(event) => { if (lineNumbersRef.current) lineNumbersRef.current.scrollTop = event.currentTarget.scrollTop; }} spellCheck="false" wrap="off" /></div>
+              <div className="editor-footer"><div><span className="green-dot"/> {lineCount} lines <span className="footer-divider">·</span> {format === 'songpro' ? 'SongPro' : 'ChordPro'} format</div><button onClick={() => setHelpOpen(!helpOpen)}><CircleHelp size={14}/> Syntax guide</button></div>
+              <div className="panel-actions"><input ref={inputRef} type="file" accept=".songpro,.pro,.cho,.chopro,.chordpro,.txt,text/plain" hidden onChange={importFile}/><button className="button button-outline" onClick={() => inputRef.current?.click()}><ArrowUpFromLine size={15}/> Import file</button><button className="button button-outline" onClick={() => downloadSource(source, song.title, format)}><ArrowDownToLine size={15}/> Export source</button></div>
             </section>
             <section className={`preview-panel ${mobileView !== 'preview' ? 'mobile-hidden' : ''}`}>
               <div className="panel-heading"><div className="panel-title"><span className="panel-icon preview-icon"><FileText size={17}/></span><div><h3>Live preview <span className="live-tag"><span/> LIVE</span></h3><p>A little closer to the real thing</p></div></div><div className="template-control"><LayoutTemplate size={15}/><label htmlFor="template">Template</label><select id="template" value={template} onChange={(event) => setTemplate(event.target.value)}><option value="cards">Modern cards</option><option value="classic">Classic</option><option value="compact">Compact</option></select><ChevronDown size={14}/></div></div>
               <div className="mobile-color-settings"><ColorSettings colors={colors} open={colorsOpen} onToggle={() => setColorsOpen(!colorsOpen)} /></div>
               <TransposeControls song={song} selection={transposition} setSelection={setTransposition} unrecognized={transposed.unrecognized} />
-              {song.warnings?.length > 0 && <div className="source-warning" role="status">Unsupported ChordPro directives: {song.warnings.join(', ')}. They remain in your source but are not rendered.</div>}
+              {song.warnings?.length > 0 && <div className="source-warning" role="status">Unsupported or invalid source directives: {song.warnings.join(', ')}. They remain in your source but are not rendered.</div>}
               <div className="preview-toolbar"><div><span className="preview-indicator"/><strong>PREVIEW</strong><span className="toolbar-separator"/> Letter portrait</div><span>Updates as you type <Sparkles size={14}/></span></div>
               <div className="preview-canvas"><Sheet song={transposed.song} template={template} colors={colors}/></div>
               <div className="preview-bottom"><div><span className="round-check"><Check size={13}/></span><span><strong>Looking good?</strong><small>Print or save your chart as a PDF.</small></span></div><button className="button button-primary" onClick={() => window.print()}><Printer size={16}/> Print / PDF</button></div>

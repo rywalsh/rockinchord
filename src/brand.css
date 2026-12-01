@@ -100,6 +100,9 @@
   .format-tag, .live-tag { color: var(--color-text); background: var(--color-surface-elevated); border-color: var(--color-border); }
   .live-tag span, .green-dot, .editor-dot, .preview-indicator { background: var(--brand-orange); }
   .editor-toolbar, .preview-toolbar { background: var(--color-surface-elevated); border-color: var(--color-border); color: var(--color-text-secondary); }
+  .format-switch { background: var(--color-surface); border-color: var(--color-border); }
+  .format-switch button { color: var(--color-text-secondary); }
+  .format-switch button.selected { background: var(--color-surface-elevated); color: var(--color-text); box-shadow: inset 0 -2px var(--brand-orange); }
   .editor-toolbar strong, .preview-toolbar strong { color: var(--color-text); }
   .editor-extension, .line-numbers { color: var(--color-text-secondary); }
   .editor-body { background: var(--color-surface); }

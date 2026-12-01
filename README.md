@@ -35,15 +35,19 @@ Review the privacy policy, configured tags, and applicable consent requirements 
 
 ## Source format
 
-Use `{title: ...}`, `{artist: ...}`, `{key: ...}`, `{tempo: ...}`, and `{time: ...}` for metadata. Place chords in square brackets immediately before the syllable they belong to. Sections can use `{start_of_verse}` / `{end_of_verse}`, `{start_of_chorus}` / `{end_of_chorus}`, `{start_of_bridge}` / `{end_of_bridge}`, or `{start_of_section: Name}` / `{end_of_section}`. Short forms like `{soc}` / `{eoc}` and `{sov}` / `{eov}` work too. `{comment: ...}` adds a performance note.
+Choose **SongPro** or **ChordPro** above the source editor. Switching formats converts the source text, and the converted draft and selection are saved on this device. Importing a file selects its format without converting it.
 
-Use **Export source** to download the current text. Use **Print / PDF** and choose “Save as PDF” in the browser's print dialog. For the closest match, enable background graphics and use the default page margins.
+In SongPro, use `@title=...`, `@artist=...`, `@key=...`, `@tempo=...`, and `@time=...` for metadata, and `# Verse 1` or `# Chorus` for section headings. Lines beginning with `//` are source comments. A line such as `| [Bbm] | [Ebm] [Fm] |` shows chords and bar lines together.
 
-Import accepts `.chordpro`, `.chopro`, `.cho`, `.pro`, `.songpro`, and plain-text files. Common ChordPro metadata, section, comment, chorus-recall, tab, and grid directives are supported. Tab and grids are shown as written; unsupported directives are reported and remain in the source. Comments and parenthetical lyrics are styled as notes using a readable version of the section accent color.
+In ChordPro, use `{title: ...}`, `{artist: ...}`, `{key: ...}`, `{tempo: ...}`, and `{time: ...}` for metadata. Sections can use `{start_of_verse}` / `{end_of_verse}`, `{start_of_chorus}` / `{end_of_chorus}`, `{start_of_bridge}` / `{end_of_bridge}`, or `{start_of_section: Name}` / `{end_of_section}`. Short forms like `{soc}` / `{eoc}` and `{sov}` / `{eov}` work too. `{comment: ...}` adds a performance note; lines beginning with `#` are comments.
+
+Both formats place chords in square brackets immediately before the syllable they belong to, such as `[G]Amazing [D]grace`. Common ChordPro metadata, section, comment, chorus-recall, tab, and grid directives are supported; brace directives also work in SongPro mode. Conversion retains brace directives where needed to preserve section boundaries, chorus recall, tab, grids, and other features without a SongPro equivalent. ChordPro tab and grids are shown as written. Unsupported directives and SongPro attributes are reported and remain in the source. If a line cannot be converted safely, the editor explains the issue and leaves the source unchanged. Comments and parenthetical lyrics are styled as notes using a readable version of the section accent color.
+
+Import accepts `.chordpro`, `.chopro`, `.cho`, `.pro`, `.songpro`, and plain-text files. Recognized extensions select their corresponding format; `.txt` keeps the current selection. **Export source** downloads the current text with the selected format's extension. Use **Print / PDF** and choose “Save as PDF” in the browser's print dialog. For the closest match, enable background graphics and use the default page margins.
 
 ## Transposition
 
-Use the preview controls to move up or down by half steps or select a target key. Selecting a key requires a recognized major or minor `{key: ...}` in the source; half-step controls work without one. The key selector preserves the song's major/minor mode. Chord roots and slash bass notes are transposed, while the source and exported source file remain unchanged. Tab, grids, and unrecognized chord symbols are not transposed and produce a warning. Reset returns the preview and PDF to the original key.
+Use the preview controls to move up or down by half steps or select a target key. Selecting a key requires a recognized major or minor `@key=...` or `{key: ...}` in the source; half-step controls work without one. The key selector preserves the song's major/minor mode. Chord roots and slash bass notes are transposed, while the source and exported source file remain unchanged. ChordPro tab and grids and unrecognized chord symbols are not transposed and produce a warning. Reset returns the preview and PDF to the original key.
 
 ## Sheet colors
 

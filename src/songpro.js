@@ -109,9 +109,107 @@ const starts = {
   start_of_grid: 'Grid', sog: 'Grid',
 };
 const ends = new Set(['end_of_verse', 'eov', 'end_of_chorus', 'eoc', 'end_of_bridge', 'eob', 'end_of_section', 'end_of_tab', 'eot', 'end_of_grid', 'eog']);
+const sectionEnds = {
+  start_of_verse: 'end_of_verse', sov: 'eov',
+  start_of_chorus: 'end_of_chorus', soc: 'eoc',
+  start_of_bridge: 'end_of_bridge', sob: 'eob',
+  start_of_section: 'end_of_section',
+  start_of_tab: 'end_of_tab', sot: 'eot',
+  start_of_grid: 'end_of_grid', sog: 'eog',
+};
 const metadata = { title: 'title', t: 'title', subtitle: 'subtitle', st: 'subtitle', artist: 'artist', key: 'key', tempo: 'tempo', time: 'time', 'time_signature': 'time' };
 
-export function parseSong(source) {
+export function convertSource(source, from, to) {
+  if (from === to) return { source };
+  const lines = source.split(/\r\n|\r|\n/);
+  const newline = source.match(/\r\n|\r|\n/)?.[0] || '\n';
+  const output = [];
+  const hasChorusRecall = lines.some((line) => /^\s*\{\s*chorus\s*\}\s*$/i.test(line));
+  let notation = false;
+  let convertedSection = false;
+  let openDirectiveEnd = null;
+
+  for (const [index, raw] of lines.entries()) {
+    const directive = raw.trim().match(/^\{\s*([^}:]+)\s*(?::\s*(.*?))?\s*\}$/);
+    const key = directive?.[1].trim().toLowerCase();
+    const value = (directive?.[2] || '').trim();
+    const isStart = key && Object.hasOwn(starts, key);
+    const isEnd = key && ends.has(key);
+
+    if (notation) {
+      output.push(raw);
+      if (isEnd) {
+        notation = false;
+        openDirectiveEnd = null;
+      }
+      continue;
+    }
+
+    if (to === 'chordpro') {
+      if (isStart || isEnd) {
+        if (convertedSection && isStart) output.push('{end_of_section}');
+        convertedSection = false;
+        openDirectiveEnd = isStart ? sectionEnds[key] : null;
+        if (key === 'start_of_tab' || key === 'sot' || key === 'start_of_grid' || key === 'sog') notation = true;
+        output.push(raw);
+        continue;
+      }
+      const trimmed = raw.trim();
+      if (trimmed.startsWith('//')) {
+        output.push(raw.replace('//', '#'));
+      } else if (trimmed.startsWith('@')) {
+        const attribute = trimmed.match(/^@([a-z][\w-]*)\s*=\s*(.*)$/i);
+        if (!attribute) return { error: `Line ${index + 1} has an invalid SongPro attribute. Fix it before converting.` };
+        const field = attribute[1].toLowerCase();
+        const target = Object.hasOwn(metadata, field) ? metadata[field] : null;
+        output.push(target ? `{${target}: ${attribute[2].trim()}}` : `{meta: ${field}: ${attribute[2].trim()}}`);
+      } else if (trimmed.startsWith('#')) {
+        const name = trimmed.slice(1).trim();
+        if (!name) {
+          output.push(raw);
+          continue;
+        }
+        if (convertedSection) output.push('{end_of_section}');
+        else if (openDirectiveEnd) output.push(`{${openDirectiveEnd}}`);
+        output.push(`{start_of_section: ${name}}`);
+        convertedSection = true;
+        openDirectiveEnd = null;
+      } else output.push(raw);
+    } else {
+      if (isStart) {
+        const isNotation = key === 'start_of_tab' || key === 'sot' || key === 'start_of_grid' || key === 'sog';
+        const preserveChorus = hasChorusRecall && (key === 'start_of_chorus' || key === 'soc');
+        convertedSection = !isNotation && !preserveChorus;
+        notation = isNotation;
+        output.push(convertedSection ? `# ${value || starts[key]}` : raw);
+      } else if (isEnd) {
+        output.push(convertedSection ? '{end_of_section}' : raw);
+        convertedSection = false;
+      } else if (key && Object.hasOwn(metadata, key)) {
+        output.push(`@${metadata[key]}=${value}`);
+      } else if (key === 'meta') {
+        const entry = value.match(/^([^:\s]+)(?::\s*|\s+)(.*)$/);
+        const field = entry?.[1].toLowerCase();
+        const attribute = field && /^[a-z][\w-]*$/.test(field) ? (Object.hasOwn(metadata, field) ? metadata[field] : field) : null;
+        output.push(attribute ? `@${attribute}=${entry[2].trim()}` : raw);
+      } else if (raw.trim().startsWith('#')) {
+        output.push(raw.replace('#', '//'));
+      } else if (raw.trim().startsWith('@') || raw.trim().startsWith('//')) {
+        return { error: `Line ${index + 1} would be mistaken for a SongPro attribute or comment. Edit it before converting.` };
+      } else output.push(raw);
+    }
+  }
+  if (to === 'chordpro' && convertedSection) output.push('{end_of_section}');
+  const converted = output.join(newline);
+  const { warnings: originalWarnings, ...originalSong } = parseSong(source, from);
+  const { warnings: convertedWarnings, ...convertedSong } = parseSong(converted, to);
+  if (JSON.stringify(originalSong) !== JSON.stringify(convertedSong)) {
+    return { error: 'This source contains a structure that cannot be converted safely.' };
+  }
+  return { source: converted };
+}
+
+export function parseSong(source, format = 'chordpro') {
   const song = { title: '', artist: '', subtitle: '', key: '', tempo: '', time: '', sections: [], warnings: [] };
   let section = null;
   let lastChorus = null;
@@ -128,14 +226,14 @@ export function parseSong(source) {
     if (directive) {
       const key = directive[1].trim().toLowerCase();
       const value = (directive[2] || '').trim();
-      if (metadata[key]) song[metadata[key]] = value;
+      if (Object.hasOwn(metadata, key)) song[metadata[key]] = value;
       else if (key === 'meta') {
         const entry = value.match(/^([^:\s]+)(?::\s*|\s+)(.*)$/);
         const field = entry?.[1].toLowerCase();
-        if (field && metadata[field]) song[metadata[field]] = entry[2].trim();
+        if (field && Object.hasOwn(metadata, field)) song[metadata[field]] = entry[2].trim();
         else warnings.add(`meta: ${field || value}`);
       }
-      else if (starts[key]) {
+      else if (Object.hasOwn(starts, key)) {
         section = { name: value || starts[key], lines: [] };
         if (key === 'start_of_tab' || key === 'sot') section.notation = 'tab';
         if (key === 'start_of_grid' || key === 'sog') section.notation = 'grid';
@@ -155,8 +253,35 @@ export function parseSong(source) {
       section.lines.push({ type: section.notation, text: raw });
       continue;
     }
-    if (raw.trim().startsWith('#')) continue;
-    if (raw.trim()) ensureSection().lines.push({ type: 'lyric', parts: parseLine(raw) });
+    const trimmed = raw.trim();
+    if (format === 'songpro') {
+      if (trimmed.startsWith('//')) continue;
+      const attribute = trimmed.match(/^@([a-z][\w-]*)\s*=\s*(.*)$/i);
+      if (attribute) {
+        const key = attribute[1].toLowerCase();
+        if (Object.hasOwn(metadata, key)) song[metadata[key]] = attribute[2].trim();
+        else warnings.add(`@${attribute[1]}`);
+        continue;
+      }
+      if (trimmed.startsWith('@')) {
+        warnings.add(`invalid attribute: ${trimmed}`);
+        continue;
+      }
+      if (trimmed.startsWith('#')) {
+        const name = trimmed.slice(1).trim();
+        if (name) {
+          section = { name, lines: [] };
+          song.sections.push(section);
+        }
+        continue;
+      }
+    } else if (trimmed.startsWith('#')) continue;
+    if (trimmed) {
+      const parts = parseLine(raw);
+      const chordGrid = raw.includes('|') &&
+        parts.some((part) => part.chord) && parts.every((part) => /^[\s|:]*$/.test(part.text));
+      ensureSection().lines.push({ type: chordGrid ? 'chord-grid' : 'lyric', parts });
+    }
     else if (section && section.lines.length && section.lines.at(-1).type !== 'space') section.lines.push({ type: 'space' });
   }
   song.warnings = [...warnings];

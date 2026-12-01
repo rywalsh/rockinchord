@@ -33,7 +33,7 @@ export default function TransposeControls({ song, selection, setSelection, unrec
       </label>
       <button type="button" className="transpose-reset" disabled={!steps && !selection.target} onClick={() => setSelection({ steps: 0, target: null })}>Reset</button>
     </div>
-    {!sourceKey && <p className="transpose-note">{song.key ? 'The source key is not recognized. Add a major or minor key to select a target key.' : 'Add a {key: ...} directive to select a target key.'}{song.key && steps % 12 !== 0 ? ' The unrecognized key is omitted from the transposed sheet.' : ''}</p>}
+    {!sourceKey && <p className="transpose-note">{song.key ? 'The source key is not recognized. Add a major or minor key to select a target key.' : 'Add a key in the source to select a target key.'}{song.key && steps % 12 !== 0 ? ' The unrecognized key is omitted from the transposed sheet.' : ''}</p>}
     {unrecognized.length > 0 && <p className="transpose-warning" role="status">Not transposed: {unrecognized.join(', ')}. Check these chord symbols before printing.</p>}
     {changed && song.sections.some((section) => section.lines.some((line) => line.type === 'tab' || line.type === 'grid')) && <p className="transpose-warning" role="status">Tablature and grids remain in the original key.</p>}
   </div>;

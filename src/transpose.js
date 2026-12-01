@@ -70,7 +70,7 @@ export function transposeSong(song, selection) {
   const unrecognized = new Set();
   const sections = song.sections.map((section) => ({
     ...section,
-    lines: section.lines.map((line) => line.type !== 'lyric' ? line : ({
+    lines: section.lines.map((line) => line.type !== 'lyric' && line.type !== 'chord-grid' ? line : ({
       ...line,
       parts: line.parts.map((part) => {
         const result = transposeChord(part.chord, steps, flats);
