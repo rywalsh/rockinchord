@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { forwardRef, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownToLine, ArrowUpFromLine, BookOpen, Check, ChevronDown, CircleHelp, Code2, FileMusic, FilePlus2, FileText, LayoutTemplate, Printer, Sparkles } from 'lucide-react';
 import BrandLogo from './BrandLogo';
@@ -8,6 +8,8 @@ import TransposeControls from './TransposeControls';
 import TypographyControls, { useTypography } from './TypographyControls';
 import LegalPage, { SiteFooter } from './LegalPage';
 import { sectionColors, sectionKey, sectionStyle } from './colorSchemes';
+import { chartTitle } from './chartExport';
+import { downloadPdf, PdfLayoutError } from './downloadPdf';
 import { convertSource, parseSong, SAMPLE, splitLyricNotes } from './songpro';
 import { transposeSong } from './transpose';
 import { FONTS } from './typography';
@@ -48,10 +50,10 @@ function SectionBadge({ name, colors }) {
   return <span className={`section-badge ${color}`} style={sectionStyle(colors)}>{name.charAt(0).toUpperCase() || 'S'}</span>;
 }
 
-function Sheet({ song, template, colors, typography }) {
+const Sheet = forwardRef(function Sheet({ song, template, colors, typography }, ref) {
   const sectionColor = (name) => sectionColors(colors.scheme, name, colors.names.findIndex((item) => sectionKey(item) === sectionKey(name)));
   return (
-    <article className={`sheet sheet-${template}`} aria-label="Formatted chord sheet" style={{ '--chart-font': FONTS[typography.font], '--lyric-size': `${typography.lyricSize}pt`, '--chord-size': `${typography.chordSize}pt` }}>
+    <article ref={ref} className={`sheet sheet-${template}`} aria-label="Formatted chord sheet" style={{ '--chart-font': FONTS[typography.font], '--lyric-size': `${typography.lyricSize}pt`, '--chord-size': `${typography.chordSize}pt` }}>
       <header className="sheet-header">
         <div>
           <div className="sheet-eyebrow">CHORD CHART <span> / </span> {song.key || 'KEY —'}</div>
@@ -90,7 +92,7 @@ function Sheet({ song, template, colors, typography }) {
       <footer className="sheet-footer"><span>ROCKINCHORD.COM <span>✦</span> CHORD CHARTS</span><span>Made for the music.</span></footer>
     </article>
   );
-}
+});
 
 function App() {
   const [source, setSource] = useState(readDraft);
@@ -102,8 +104,12 @@ function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [colorsOpen, setColorsOpen] = useState(false);
   const [transposition, setTransposition] = useState({ steps: 0, target: null });
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const inputRef = useRef(null);
   const lineNumbersRef = useRef(null);
+  const sheetRef = useRef(null);
+  const titleBeforePrint = useRef(null);
   const song = parseSong(source, format);
   const transposed = transposeSong(song, transposition);
   const colors = useColorSchemes(song.sections);
@@ -119,6 +125,48 @@ function App() {
       setStatus('Could not save on this device');
     }
   }, [source, format]);
+
+  useEffect(() => {
+    function restoreTitle() {
+      if (titleBeforePrint.current !== null) {
+        document.title = titleBeforePrint.current;
+        titleBeforePrint.current = null;
+      }
+    }
+    window.addEventListener('afterprint', restoreTitle);
+    return () => {
+      window.removeEventListener('afterprint', restoreTitle);
+      restoreTitle();
+    };
+  }, []);
+
+  function printSheet() {
+    setExportError('');
+    if (titleBeforePrint.current === null) titleBeforePrint.current = document.title;
+    document.title = chartTitle(song);
+    try {
+      window.print();
+    } catch (error) {
+      document.title = titleBeforePrint.current;
+      titleBeforePrint.current = null;
+      console.error('Could not print chart:', error);
+      setExportError('Could not open the print dialog. Please try Download PDF.');
+    }
+  }
+
+  async function exportPdf() {
+    if (exporting || !sheetRef.current) return;
+    setExporting(true);
+    setExportError('');
+    try {
+      await downloadPdf(sheetRef.current, song);
+    } catch (error) {
+      console.error('Could not create PDF:', error);
+      setExportError(error instanceof PdfLayoutError ? error.message : 'Could not create the PDF. Please try again or use Print / PDF.');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   async function importFile(event) {
     const file = event.target.files?.[0];
@@ -207,8 +255,9 @@ function App() {
               <TypographyControls typography={typography} />
               {song.warnings?.length > 0 && <div className="source-warning" role="status">Unsupported or invalid source directives: {song.warnings.join(', ')}. They remain in your source but are not rendered.</div>}
               <div className="preview-toolbar"><div><span className="preview-indicator"/><strong>PREVIEW</strong><span className="toolbar-separator"/> Letter portrait</div><span>Updates as you type <Sparkles size={14}/></span></div>
-              <div className="preview-canvas"><Sheet song={transposed.song} template={template} colors={colors} typography={typography.settings}/></div>
-              <div className="preview-bottom"><div><span className="round-check"><Check size={13}/></span><span><strong>Looking good?</strong><small>Print or save your chart as a PDF.</small></span></div><button className="button button-primary" onClick={() => window.print()}><Printer size={16}/> Print / PDF</button></div>
+              <div className="preview-canvas"><Sheet ref={sheetRef} song={transposed.song} template={template} colors={colors} typography={typography.settings}/></div>
+              <div className="preview-bottom"><div><span className="round-check"><Check size={13}/></span><span><strong>Looking good?</strong><small>Print or download your chart as a PDF.</small></span></div><div className="preview-actions"><button className="button button-outline" onClick={printSheet}><Printer size={16}/> Print / PDF</button><button className="button button-primary" onClick={exportPdf} disabled={exporting}><ArrowDownToLine size={16}/> {exporting ? 'Creating PDF...' : 'Download PDF'}</button></div></div>
+              {exportError && <div className="source-warning" role="alert">{exportError}</div>}
             </section>
           </div>
           <div className="below-note"><span><BookOpen size={15}/> Made for musicians, by music lovers.</span><span>WRITE IT <b>✦</b> PLAY IT <b>✦</b> SHARE IT</span></div>

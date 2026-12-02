@@ -74,7 +74,7 @@ In ChordPro, use `{title: ...}`, `{artist: ...}`, `{key: ...}`, `{tempo: ...}`, 
 
 Both formats place chords in square brackets immediately before the syllable they belong to, such as `[G]Amazing [D]grace`. Common ChordPro metadata, section, comment, chorus-recall, tab, and grid directives are supported; brace directives also work in SongPro mode. Conversion retains brace directives where needed to preserve section boundaries, chorus recall, tab, grids, and other features without a SongPro equivalent. ChordPro tab and grids are shown as written. Unsupported directives and SongPro attributes are reported and remain in the source. If a line cannot be converted safely, the editor explains the issue and leaves the source unchanged. Comments and parenthetical lyrics are styled as notes using a readable version of the section accent color.
 
-Import accepts `.chordpro`, `.chopro`, `.cho`, `.pro`, `.songpro`, and plain-text files. Recognized extensions select their corresponding format; `.txt` keeps the current selection. **Export source** downloads the current text with the selected format's extension. Use **Print / PDF** and choose “Save as PDF” in the browser's print dialog. For the closest match, enable background graphics and use the default page margins.
+Import accepts `.chordpro`, `.chopro`, `.cho`, `.pro`, `.songpro`, and plain-text files. Recognized extensions select their corresponding format; `.txt` keeps the current selection. **Export source** downloads the current text with the selected format's extension. **Download PDF** creates an image-based PDF locally in your browser, named for the title and artist. **Print / PDF** opens the browser's print dialog and suggests the song title and artist as the document name; actual filename behavior depends on your browser. For printing, enable background graphics and use the default page margins.
 
 ## Transposition
 
@@ -86,7 +86,7 @@ Open **Edit colors** beside the preview (or in the preview tab on mobile) to cho
 
 ## Chart typography
 
-Use **Chart typography** above the preview to select a font and set lyric and chord sizes independently in points. Changes apply to the preview and print/PDF, including chord-bar lines; tablature and ChordPro grids retain their fixed-width formatting. Settings are saved in this browser on this device, not in the exported source. Fonts other than JetBrains Mono use fonts installed on your device, with fallbacks if unavailable.
+Use **Chart typography** above the preview to select a font and set lyric and chord sizes independently in points. The default is Verdana, 10 pt lyrics, and 8 pt chords; existing saved settings are preserved. Changes apply to the preview and PDF, including chord-bar lines; tablature and ChordPro grids retain their fixed-width formatting. Settings are saved in this browser on this device, not in the exported source. Fonts other than JetBrains Mono use fonts installed on your device, with fallbacks if unavailable.
 
 ## Bugs, features, and contributions
 

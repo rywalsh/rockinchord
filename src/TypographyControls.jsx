@@ -47,12 +47,12 @@ export default function TypographyControls({ typography }) {
       </label>
       <label>Lyrics
         <select value={settings.lyricSize} onChange={(event) => update('lyricSize', Number(event.target.value))}>
-          {SIZES.map((size) => <option key={size} value={size}>{size} pt{size === 6.75 ? ' (default)' : ''}</option>)}
+          {SIZES.map((size) => <option key={size} value={size}>{size} pt{size === DEFAULT_TYPOGRAPHY.lyricSize ? ' (default)' : ''}</option>)}
         </select>
       </label>
       <label>Chords
         <select value={settings.chordSize} onChange={(event) => update('chordSize', Number(event.target.value))}>
-          {SIZES.map((size) => <option key={size} value={size}>{size} pt{size === 6.75 ? ' (default)' : ''}</option>)}
+          {SIZES.map((size) => <option key={size} value={size}>{size} pt{size === DEFAULT_TYPOGRAPHY.chordSize ? ' (default)' : ''}</option>)}
         </select>
       </label>
     </div>

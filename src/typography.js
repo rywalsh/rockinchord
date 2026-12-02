@@ -9,7 +9,7 @@ export const FONTS = {
 };
 
 export const SIZES = [6.75, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24];
-export const DEFAULT_TYPOGRAPHY = { font: 'JetBrains Mono', lyricSize: 6.75, chordSize: 6.75 };
+export const DEFAULT_TYPOGRAPHY = { font: 'Verdana', lyricSize: 10, chordSize: 8 };
 
 export function isTypography(value) {
   return value !== null && typeof value === 'object' &&

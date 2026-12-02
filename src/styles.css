@@ -154,6 +154,17 @@ button:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:v
 .sheet .lyric-line{font-family:var(--chart-font);font-size:var(--lyric-size)}
 .sheet .chord{font-size:var(--chord-size)}
 .sheet .chord-grid-line{font-family:var(--chart-font);font-size:var(--chord-size)}
+.pdf-export-overlay{position:fixed;top:0;left:0;opacity:0;pointer-events:none;z-index:-1}
+.pdf-export-page.sheet{width:7.6in;height:10.1in;min-height:0;padding:0;box-shadow:none;overflow:hidden}
+.pdf-export-page .sheet-header h1{font-size:25px}
+.pdf-export-page .sheet-header,.pdf-export-page .song-map,.pdf-export-page .sheet-footer{flex-shrink:0}
+.pdf-export-page .sheet-header h1{overflow-wrap:anywhere}
+.pdf-export-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:20px;flex:1;min-height:0}
+.pdf-export-column{height:100%;min-height:0}
+.pdf-export-page .song-section{padding-top:8px}
+.pdf-export-page .section-title{margin:0 0 9px}
+.pdf-export-page.sheet-classic .song-section{padding-top:0}
+.preview-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .format-switch{display:flex;gap:4px;padding:8px 19px;background:#f8f8fb;border-top:1px solid var(--border)}
 .format-switch button{border:0;border-radius:5px;background:transparent;color:var(--muted);padding:7px 12px;font-size:12px;font-weight:700}
 .format-switch button.selected{background:#e8e4ed;color:var(--indigo)}
