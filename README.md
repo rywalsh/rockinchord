@@ -25,6 +25,37 @@ The Terms of Use and Privacy Policy pages are built from `src/terms-of-use.md` a
 
 The default song appears when there is no existing browser draft. An existing draft is preserved rather than replaced when the default changes. Use **Load example** to replace the current draft with the default song; export the draft first if you want to keep it.
 
+### GitHub Actions deployment
+
+The [deployment workflow](.github/workflows/deploy.yml) tests and builds on pushes to `main` and can also be started manually from the **Actions** tab. It uploads `dist/` over SSH using `rsync`; the server must have SSH and `rsync` enabled, and the destination directory must already exist and be writable. Files with matching names are overwritten. Other server files are not deleted, so older hashed assets may accumulate.
+
+Add these repository secrets under **Settings > Secrets and variables > Actions** before pushing the workflow or running it:
+
+| Secret | Value |
+| --- | --- |
+| `DEPLOY_HOST` | SSH hostname or IPv4 address, without a port |
+| `DEPLOY_PORT` | SSH port number, for example `22` |
+| `DEPLOY_USER` | SSH account name |
+| `DEPLOY_PATH` | Absolute destination directory, for example `/home/username/public_html` |
+| `DEPLOY_SSH_KEY` | Complete private SSH key for the deployment account |
+| `DEPLOY_KNOWN_HOSTS` | Verified SSH `known_hosts` entry for the server |
+| `VITE_GTM_ID` | Optional Google Tag Manager ID; analytics is disabled if omitted |
+
+For safe shell handling, the hostname may contain only letters, digits, dots, and hyphens; the user name only letters, digits, underscores, and hyphens; and the absolute path only letters, digits, underscores, hyphens, dots, and slashes, without `.` or `..` path components. The root directory is not accepted. Use a dedicated deployment directory and account with only the access needed for the site.
+
+Generate a dedicated SSH key and authorize its **public** key on the server. Store the complete **private** key only in `DEPLOY_SSH_KEY`; unattended deployment requires a key without a passphrase. For example, choose a new filename and run `ssh-keygen -t ed25519 -f ~/.ssh/rockinchord_deploy`; do not overwrite an existing key.
+
+Obtain a `known_hosts` entry and inspect its fingerprint, replacing `PORT` and `HOST` with the server's values:
+
+```sh
+ssh-keyscan -p PORT HOST > ~/.ssh/rockinchord_known_hosts
+ssh-keygen -lf ~/.ssh/rockinchord_known_hosts
+```
+
+Independently verify each key's fingerprint with the hosting provider and copy only verified entries into `DEPLOY_KNOWN_HOSTS`. Do not trust an unverified scan: the workflow checks the host key strictly and fails if it changes.
+
+Forks must configure their own secrets or disable the workflow. A missing deployment secret fails the deployment; a missing `VITE_GTM_ID` produces a build without analytics. As with all Vite configuration, the analytics ID is public in the built site even when supplied as a secret.
+
 ## Analytics
 
 Analytics is disabled unless `VITE_GTM_ID` is set when running Vite. To enable it for production builds, copy `.env.example` to `.env.production.local`, set `VITE_GTM_ID` to your Google Tag Manager container ID (for example, `GTM-XXXXXXX`), and run `npm run build`. The local file is ignored by Git. Alternatively, set `VITE_GTM_ID` in the build environment. Changes require rebuilding the site. To enable analytics during development, use `.env.local` instead and restart the dev server.

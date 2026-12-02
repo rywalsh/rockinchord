@@ -1,0 +1,78 @@
+name: Build and deploy
+
+'on':
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build site
+        env:
+          VITE_GTM_ID: ${{ secrets.VITE_GTM_ID }}
+        run: |
+          if [[ -z "$VITE_GTM_ID" ]]; then
+            echo "::notice::VITE_GTM_ID is not set; analytics will be disabled in this build."
+          fi
+          npm run build
+
+      - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$DEPLOY_HOST" || -z "$DEPLOY_PORT" || -z "$DEPLOY_USER" || -z "$DEPLOY_PATH" || -z "$DEPLOY_SSH_KEY" || -z "$DEPLOY_KNOWN_HOSTS" ]]; then
+            echo "::error::Set all required deployment secrets before deploying."
+            exit 1
+          fi
+          if [[ ! "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] ||
+             [[ ! "$DEPLOY_USER" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]] ||
+             [[ ! "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ ]] ||
+             (( 10#$DEPLOY_PORT < 1 || 10#$DEPLOY_PORT > 65535 )) ||
+             [[ ! "$DEPLOY_PATH" =~ ^(/[a-zA-Z0-9._-]+)+/?$ ]] ||
+             [[ "/$DEPLOY_PATH/" == *"/../"* || "/$DEPLOY_PATH/" == *"/./"* ]]; then
+            echo "::error::Invalid deployment host, user, port, or absolute path; see the README for supported formats."
+            exit 1
+          fi
+
+          ssh_dir=$(mktemp -d "$RUNNER_TEMP/rockinchord-ssh.XXXXXX")
+          trap 'rm -f "$ssh_dir/id" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          chmod 700 "$ssh_dir"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/id"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/id" "$ssh_dir/known_hosts"
+
+          rsync -az --no-owner --no-group \
+            -e "ssh -p $DEPLOY_PORT -i $ssh_dir/id -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes" \
+            -- dist/ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
