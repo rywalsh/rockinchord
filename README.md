@@ -53,6 +53,10 @@ Use the preview controls to move up or down by half steps or select a target key
 
 Open **Edit colors** beside the preview (or in the preview tab on mobile) to choose a preset and adjust the accent and fill using a color picker or six-digit hex code. Each distinct section name has its own colors; repeated sections with the same name share them. Presets assign colors in section order, and you can adjust individual sections afterward. Save a named scheme to reuse it; schemes and the current color choices are stored in the browser on this device, separately from the exported source file. Color fills also appear in print/PDF output when background graphics are enabled.
 
+## Chart typography
+
+Use **Chart typography** above the preview to select a font and set lyric and chord sizes independently in points. Changes apply to the preview and print/PDF, including chord-bar lines; tablature and ChordPro grids retain their fixed-width formatting. Settings are saved in this browser on this device, not in the exported source. Fonts other than JetBrains Mono use fonts installed on your device, with fallbacks if unavailable.
+
 ## Bugs, features, and contributions
 
 Please use [GitHub Issues](https://github.com/rywalsh/rockinchord/issues) to report bugs or suggest features. For bugs, include steps to reproduce, what you expected, what happened, and your browser and device. Avoid posting private song lyrics or other sensitive information.

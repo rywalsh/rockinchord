@@ -5,10 +5,12 @@ import BrandLogo from './BrandLogo';
 import Consent from './Consent';
 import ColorSettings, { useColorSchemes } from './ColorSettings';
 import TransposeControls from './TransposeControls';
+import TypographyControls, { useTypography } from './TypographyControls';
 import LegalPage, { SiteFooter } from './LegalPage';
 import { sectionColors, sectionKey, sectionStyle } from './colorSchemes';
 import { convertSource, parseSong, SAMPLE, splitLyricNotes } from './songpro';
 import { transposeSong } from './transpose';
+import { FONTS } from './typography';
 import './styles.css';
 import './brand.css';
 
@@ -46,10 +48,10 @@ function SectionBadge({ name, colors }) {
   return <span className={`section-badge ${color}`} style={sectionStyle(colors)}>{name.charAt(0).toUpperCase() || 'S'}</span>;
 }
 
-function Sheet({ song, template, colors }) {
+function Sheet({ song, template, colors, typography }) {
   const sectionColor = (name) => sectionColors(colors.scheme, name, colors.names.findIndex((item) => sectionKey(item) === sectionKey(name)));
   return (
-    <article className={`sheet sheet-${template}`} aria-label="Formatted chord sheet">
+    <article className={`sheet sheet-${template}`} aria-label="Formatted chord sheet" style={{ '--chart-font': FONTS[typography.font], '--lyric-size': `${typography.lyricSize}pt`, '--chord-size': `${typography.chordSize}pt` }}>
       <header className="sheet-header">
         <div>
           <div className="sheet-eyebrow">CHORD CHART <span> / </span> {song.key || 'KEY —'}</div>
@@ -105,6 +107,7 @@ function App() {
   const song = parseSong(source, format);
   const transposed = transposeSong(song, transposition);
   const colors = useColorSchemes(song.sections);
+  const typography = useTypography();
   const lineCount = source.split('\n').length;
 
   useEffect(() => {
@@ -201,9 +204,10 @@ function App() {
               <div className="panel-heading"><div className="panel-title"><span className="panel-icon preview-icon"><FileText size={17}/></span><div><h3>Live preview <span className="live-tag"><span/> LIVE</span></h3><p>A little closer to the real thing</p></div></div><div className="template-control"><LayoutTemplate size={15}/><label htmlFor="template">Template</label><select id="template" value={template} onChange={(event) => setTemplate(event.target.value)}><option value="cards">Modern cards</option><option value="classic">Classic</option><option value="compact">Compact</option></select><ChevronDown size={14}/></div></div>
               <div className="mobile-color-settings"><ColorSettings colors={colors} open={colorsOpen} onToggle={() => setColorsOpen(!colorsOpen)} /></div>
               <TransposeControls song={song} selection={transposition} setSelection={setTransposition} unrecognized={transposed.unrecognized} />
+              <TypographyControls typography={typography} />
               {song.warnings?.length > 0 && <div className="source-warning" role="status">Unsupported or invalid source directives: {song.warnings.join(', ')}. They remain in your source but are not rendered.</div>}
               <div className="preview-toolbar"><div><span className="preview-indicator"/><strong>PREVIEW</strong><span className="toolbar-separator"/> Letter portrait</div><span>Updates as you type <Sparkles size={14}/></span></div>
-              <div className="preview-canvas"><Sheet song={transposed.song} template={template} colors={colors}/></div>
+              <div className="preview-canvas"><Sheet song={transposed.song} template={template} colors={colors} typography={typography.settings}/></div>
               <div className="preview-bottom"><div><span className="round-check"><Check size={13}/></span><span><strong>Looking good?</strong><small>Print or save your chart as a PDF.</small></span></div><button className="button button-primary" onClick={() => window.print()}><Printer size={16}/> Print / PDF</button></div>
             </section>
           </div>

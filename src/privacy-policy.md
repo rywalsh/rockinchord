@@ -8,7 +8,7 @@
 ---
 
 ## 1. Information and Storage
-* **Charts and Preferences:** The editor processes your chart in your browser. It saves the current source draft, your current section colors, and saved color schemes in browser local storage on your device when available. The editor does not upload your charts to RockinChord servers. Other editor selections, such as the preview template and transposition, are not saved between sessions.
+* **Charts and Preferences:** The editor processes your chart in your browser. It saves the current source draft, source format, typography settings, current section colors, and saved color schemes in browser local storage on your device when available. The editor does not upload your charts to RockinChord servers. Other editor selections, such as the preview template and transposition, are not saved between sessions.
 * **No Accounts:** RockinChord currently does not provide accounts, cloud storage, or cloud synchronization. The app does not set login cookies.
 * **Technical and Analytics Data:** The hosting provider may receive technical information such as your IP address, browser details, and request logs. When analytics is configured, the site loads Google Tag Manager by default unless you turn analytics off. Tags configured in the container may collect information such as page visits, device or browser details, and IP addresses, and may use cookies or similar technologies.
 * **Support Messages:** If you email us, we receive the information you include in your message, including your email address.
@@ -33,7 +33,7 @@ The editor does not send your chart to RockinChord servers or share it with othe
 ---
 
 ## 4. Data Retention and Deletion
-* **Browser Data:** Your current draft and color schemes remain in your browser's local storage until they are replaced or removed, or your browser clears its data. You can delete saved color schemes in the editor or clear this site's data in your browser settings. Clearing site data removes the locally saved draft and color schemes.
+* **Browser Data:** Your current draft, preferences, and color schemes remain in your browser's local storage until they are replaced or removed, or your browser clears its data. You can delete saved color schemes in the editor or clear this site's data in your browser settings. Clearing site data removes the locally saved draft, preferences, and color schemes.
 * **Analytics Choice:** When analytics is configured, it is on by default. You can turn it off and change your choice using **Analytics settings** in the footer. Your choice is saved in browser local storage on this device. Turning analytics off reloads the page if the container has already loaded, preventing it from loading again. Existing analytics cookies or similar data are not automatically deleted; manage them through your browser settings. Data held by analytics providers is subject to their retention settings.
 * **Exported Files:** Clearing browser data does not delete files you have exported or PDFs you have saved; delete those separately from their storage locations.
 * **Support Messages and Logs:** Contact us at **privacy@rockinchord.com** with questions about information in support messages or hosting logs.

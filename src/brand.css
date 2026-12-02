@@ -116,14 +116,14 @@
   .toolbar-separator { background: var(--color-border); }
   .preview-canvas { background: var(--brand-black); }
   .sheet { box-shadow: 0 3px 14px #0008; }
-  .color-settings-bar, .transpose-controls { background: var(--color-surface); }
+  .color-settings-bar, .transpose-controls, .typography-controls { background: var(--color-surface); border-color: var(--color-border); }
   .color-settings-bar > div { color: var(--brand-orange); }
   .color-settings-bar strong, .scheme-select-row label, .save-scheme-row > label, .section-color-row > strong,
-  .transpose-heading strong, .transpose-key { color: var(--color-text); }
-  .color-settings-bar small, .color-hint, .color-input, .transpose-heading span, .transpose-note { color: var(--color-text-secondary); }
+  .transpose-heading strong, .transpose-key, .typography-heading strong, .typography-actions label { color: var(--color-text); }
+  .color-settings-bar small, .color-hint, .color-input, .transpose-heading span, .transpose-note, .typography-heading span { color: var(--color-text-secondary); }
   .color-settings { background: var(--color-surface-elevated); color: var(--color-text); }
   .scheme-select-row select, .save-scheme-row input, .delete-scheme, .palette-swatch, .section-color-row,
-  .color-input input[type=text], .transpose-key select {
+  .color-input input[type=text], .transpose-key select, .typography-actions select {
     background: var(--color-surface);
     border-color: #555;
     color: var(--color-text);
@@ -131,7 +131,7 @@
   .color-input input[type=color] { background: var(--color-surface); border-color: #555; }
   .palette-swatch, .color-input input[type=text] { font-family: var(--font-mono); }
   .color-input input[aria-invalid=true] { border-color: #ff9a86; }
-  .color-error, .transpose-warning { color: #ffb49f; }
+  .color-error, .transpose-warning, .typography-message { color: #ffb49f; }
   .scheme-message { background: var(--color-surface-elevated); color: var(--color-text); }
   .transpose-steps { border-color: #555; }
   .transpose-steps button { background: var(--color-surface-elevated); color: var(--color-text); }
